@@ -550,6 +550,7 @@ static PixmapPtr amdgpu_dri3_pixmap_from_fds(ScreenPtr screen,
 					    CARD8 bpp,
 					    CARD64 modifier)
 {
+
 	PixmapPtr pixmap;
 	struct gbm_device *gbm;
 	struct gbm_bo *bo;
@@ -557,9 +558,12 @@ static PixmapPtr amdgpu_dri3_pixmap_from_fds(ScreenPtr screen,
 	int i;
 	uint32_t gbm_format;
 
-	/* DRI3 is only enabled with glamor: use GBM to import the buffers */
-	gbm = glamor_egl_get_gbm_device(screen);
-	if (!gbm)
+    ScrnInfoPtr scrn = xf86ScreenToScrn(screen);
+    AMDGPUInfoPtr info = AMDGPUPTR(scrn);
+
+    /* DRI3 is only enabled with glamor: use GBM to import the buffers */
+    gbm = info->glamor_abi.egl_get_gbm_device(screen);
+    if (!gbm)
 		return NULL;
 
 	pixmap = screen->CreatePixmap(screen, 0, 0, depth, 0);
@@ -612,7 +616,7 @@ static PixmapPtr amdgpu_dri3_pixmap_from_fds(ScreenPtr screen,
 
 	if (bo) {
 		screen->ModifyPixmapHeader(pixmap, width, height, 0, 0, strides[0], NULL);
-		ret = glamor_egl_create_textured_pixmap_from_gbm_bo(pixmap, bo, FALSE);
+        ret = info->glamor_abi.egl_create_textured_pixmap_from_gbm_bo(pixmap, bo, FALSE);
 		gbm_bo_destroy(bo);
 		if (ret) {
 			struct amdgpu_pixmap *priv = calloc(1, sizeof(*priv));
@@ -648,7 +652,7 @@ static int amdgpu_dri3_fd_from_pixmap(ScreenPtr screen,
 	AMDGPUInfoPtr info = AMDGPUPTR(scrn);
 
 	if (info->use_glamor) {
-		int ret = glamor_fd_from_pixmap(screen, pixmap, stride, size);
+        int ret = info->glamor_abi.fd_from_pixmap(screen, pixmap, stride, size);
 
 		/* Any pending drawing operations need to be flushed to the
 		 * kernel driver before the client starts using the pixmap
@@ -698,7 +702,7 @@ static int amdgpu_dri3_fds_from_pixmap(ScreenPtr screen,
 		CARD32 size;
 		int ret;
 
-		ret = glamor_fd_from_pixmap(screen, pixmap, &stride16, &size);
+        ret = info->glamor_abi.fd_from_pixmap(screen, pixmap, &stride16, &size);
 		if (ret < 0)
 			return -1;
 

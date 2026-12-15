@@ -45,6 +45,16 @@
 #define AMD_FMT_MOD_TILE_VER_GFX11 4
 #endif
 
+/* kernel uapi values, for libdrm older than 2.4.125 */
+
+#ifndef AMD_FMT_MOD_TILE_GFX12_4K_2D
+#define AMD_FMT_MOD_TILE_GFX12_4K_2D 2
+#endif
+
+#ifndef AMD_FMT_MOD_TILE_GFX12_256B_2D
+#define AMD_FMT_MOD_TILE_GFX12_256B_2D 1
+#endif
+
 #ifdef HAVE_SYS_EVENTFD_H
 #include <poll.h>
 #include <sys/eventfd.h>

@@ -29,14 +29,13 @@ else
   error('libdrm headers not found - libdrm required')
 endif
 
-# Check for GFX12 tile version support in libdrm
+# Check for GFX12 tile version support in libdrm (2.4.122)
+# amdgpu_dri3.c defines the 256B and 4K constants that came in 2.4.125
 gfx12_args = []
 gfx12_test = '''
 #include <drm_fourcc.h>
 int main() {
     int x = AMD_FMT_MOD_TILE_VER_GFX12;
-    x = AMD_FMT_MOD_TILE_GFX12_256B_2D;
-    x = AMD_FMT_MOD_TILE_GFX12_4K_2D;
     x = AMD_FMT_MOD_TILE_GFX12_64K_2D;
     x = AMD_FMT_MOD_TILE_GFX12_256K_2D;
     return 0;

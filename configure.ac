@@ -172,13 +172,20 @@ AC_CHECK_DECL(GBM_BO_USE_FRONT_RENDERING,
 
 CPPFLAGS="$SAVE_CPPFLAGS"
 
-# Check for GFX12 tile version support in libdrm
+# Check for GFX12 tile version support in libdrm (2.4.122)
+# amdgpu_dri3.c defines the 256B and 4K constants that came in 2.4.125
 SAVE_CPPFLAGS="$CPPFLAGS"
 CPPFLAGS="$CPPFLAGS $LIBDRM_CFLAGS"
-AC_CHECK_DECLS([AMD_FMT_MOD_TILE_VER_GFX12, AMD_FMT_MOD_TILE_GFX12_256B_2D, AMD_FMT_MOD_TILE_GFX12_4K_2D, AMD_FMT_MOD_TILE_GFX12_64K_2D, AMD_FMT_MOD_TILE_GFX12_256K_2D],
-    [AC_DEFINE(HAVE_AMD_FMT_MOD_TILE_GFX12, 1, [libdrm has GFX12 tile support])],
-    [AC_MSG_WARN([Some GFX12 tile constants missing - disabling GFX12 support])],
-    [#include <drm_fourcc.h>])
+AC_MSG_CHECKING([whether libdrm has GFX12 tile support])
+AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <drm_fourcc.h>]],
+    [[int x = AMD_FMT_MOD_TILE_VER_GFX12;
+      x = AMD_FMT_MOD_TILE_GFX12_64K_2D;
+      x = AMD_FMT_MOD_TILE_GFX12_256K_2D;
+      (void)x;]])],
+    [AC_MSG_RESULT([yes])
+     AC_DEFINE(HAVE_AMD_FMT_MOD_TILE_GFX12, 1, [libdrm has GFX12 tile support])],
+    [AC_MSG_RESULT([no])
+     AC_MSG_WARN([Some GFX12 tile constants missing - disabling GFX12 support])])
 CPPFLAGS="$SAVE_CPPFLAGS"
 
 # glamor's symbols come from libglamoregl.so, which the driver loads itself,

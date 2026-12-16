@@ -1913,66 +1913,80 @@ static Bool AMDGPUCloseScreen_KMS(ScreenPtr pScreen)
 	return pScreen->CloseScreen(pScreen);
 }
 
+/* Look up a module function; on failure log it and clear *ok */
+static void *
+load_symbol(ScrnInfoPtr pScrn, void *mod, const char *name, bool *ok)
+{
+	void *sym = LoaderSymbolFromModule(mod, name);
+
+	if (!sym) {
+		xf86DrvMsg(pScrn->scrnIndex, X_ERROR,
+			   "Required function %s not found\n", name);
+		*ok = false;
+	}
+	return sym;
+}
+
 /**
  * @brief load_glamor load glamor functions
  * @param pScrn
+ * @return false if the module or any of the functions is missing
  */
 static bool
 load_glamor(ScrnInfoPtr pScrn)
 {
-    void *mod = xf86LoadSubModule(pScrn, "glamoregl");
-    AMDGPUInfoPtr info = AMDGPUPTR(pScrn);
+	void *mod = xf86LoadSubModule(pScrn, "glamoregl");
+	AMDGPUInfoPtr info = AMDGPUPTR(pScrn);
+	bool ok = true;
 
+	if (!mod)
+		return false;
 
-    if (!mod)
-        return false;
+	info->glamor_abi.create_pixmap =
+		load_symbol(pScrn, mod, "glamor_create_pixmap", &ok);
+	info->glamor_abi.block_handler =
+		load_symbol(pScrn, mod, "glamor_block_handler", &ok);
+	info->glamor_abi.egl_create_textured_pixmap =
+		load_symbol(pScrn, mod, "glamor_egl_create_textured_pixmap", &ok);
+	info->glamor_abi.egl_create_textured_pixmap_from_gbm_bo =
+		load_symbol(pScrn, mod,
+			    "glamor_egl_create_textured_pixmap_from_gbm_bo", &ok);
+	info->glamor_abi.egl_exchange_buffers =
+		load_symbol(pScrn, mod, "glamor_egl_exchange_buffers", &ok);
+	info->glamor_abi.egl_get_gbm_device =
+		load_symbol(pScrn, mod, "glamor_egl_get_gbm_device", &ok);
+	info->glamor_abi.egl_init =
+		load_symbol(pScrn, mod, "glamor_egl_init", &ok);
+	info->glamor_abi.finish =
+		load_symbol(pScrn, mod, "glamor_finish", &ok);
+	info->glamor_abi.init =
+		load_symbol(pScrn, mod, "glamor_init", &ok);
+	info->glamor_abi.xv_init =
+		load_symbol(pScrn, mod, "glamor_xv_init", &ok);
+	info->glamor_abi.fd_from_pixmap =
+		load_symbol(pScrn, mod, "glamor_fd_from_pixmap", &ok);
+	info->glamor_abi.validate_gc =
+		load_symbol(pScrn, mod, "glamor_validate_gc", &ok);
 
-    info->glamor_abi.create_pixmap = LoaderSymbolFromModule(mod,"glamor_create_pixmap");
-    info->glamor_abi.back_pixmap_from_fd = LoaderSymbolFromModule(mod, "glamor_back_pixmap_from_fd");
-    info->glamor_abi.block_handler = LoaderSymbolFromModule(mod, "glamor_block_handler");
-    /* info->glamor_abi.clear_pixmap = LoaderSymbolFromModule(mod, "glamor_clear_pixmap"); */
-    info->glamor_abi.egl_create_textured_pixmap = LoaderSymbolFromModule(mod, "glamor_egl_create_textured_pixmap");
-    info->glamor_abi.egl_create_textured_pixmap_from_gbm_bo = LoaderSymbolFromModule(mod, "glamor_egl_create_textured_pixmap_from_gbm_bo");
-    info->glamor_abi.egl_exchange_buffers = LoaderSymbolFromModule(mod, "glamor_egl_exchange_buffers"); 
-    info->glamor_abi.egl_get_gbm_device = LoaderSymbolFromModule(mod, "glamor_egl_get_gbm_device");
-    info->glamor_abi.egl_init = LoaderSymbolFromModule(mod, "glamor_egl_init");
-    info->glamor_abi.finish = LoaderSymbolFromModule(mod, "glamor_finish");
-    /*
-    info->glamor_abi.gbm_bo_from_pixmap = LoaderSymbolFromModule(mod, "glamor_gbm_bo_from_pixmap");
-    */
-    info->glamor_abi.init = LoaderSymbolFromModule(mod, "glamor_init");
-    /*
-    info->glamor_abi.name_from_pixmap = LoaderSymbolFromModule(mod, "glamor_name_from_pixmap");
-    info->glamor_abi.set_drawable_modifiers_func = LoaderSymbolFromModule(mod, "glamor_set_drawable_modifiers_func");
-    info->glamor_abi.shareable_fd_from_pixmap = LoaderSymbolFromModule(mod, "glamor_shareable_fd_from_pixmap");
-    info->glamor_abi.supports_pixmap_import_export = LoaderSymbolFromModule(mod, "glamor_supports_pixmap_import_export");
-    info->glamor_abi.egl_get_driver_name = LoaderSymbolFromModule(mod, "glamor_egl_get_driver_name");
-     */
-    info->glamor_abi.xv_init = LoaderSymbolFromModule(mod, "glamor_xv_init");
-    info->glamor_abi.fd_from_pixmap = LoaderSymbolFromModule(mod, "glamor_fd_from_pixmap");
-    info->glamor_abi.validate_gc = LoaderSymbolFromModule(mod, "glamor_validate_gc");
-    return TRUE;
+	return ok;
 }
 
 static bool
-load_shadowfb(ScrnInfoPtr pScrn){
+load_shadowfb(ScrnInfoPtr pScrn)
+{
+	void *mod = xf86LoadSubModule(pScrn, "shadow");
+	AMDGPUInfoPtr info = AMDGPUPTR(pScrn);
+	bool ok = true;
 
-    void *mod = xf86LoadSubModule(pScrn, "shadow");
-    AMDGPUInfoPtr info = AMDGPUPTR(pScrn);
+	if (!mod)
+		return false;
 
-    if (!mod){
-        return false;
-    }
+	info->shadow_abi.Setup = load_symbol(pScrn, mod, "shadowSetup", &ok);
+	info->shadow_abi.Add = load_symbol(pScrn, mod, "shadowAdd", &ok);
+	info->shadow_abi.UpdatePacked =
+		load_symbol(pScrn, mod, "shadowUpdatePacked", &ok);
 
-    info->shadow_abi.Setup        = LoaderSymbolFromModule(mod, "shadowSetup");
-    info->shadow_abi.Add          = LoaderSymbolFromModule(mod, "shadowAdd");
-    /*
-    info->shadow_abi.Remove       = LoaderSymbolFromModule(mod, "shadowRemove");
-    info->shadow_abi.Update32to24 = LoaderSymbolFromModule(mod, "shadowUpdate32to24");
-     */
-    info->shadow_abi.UpdatePacked = LoaderSymbolFromModule(mod, "shadowUpdatePacked");
-
-    return true;
+	return ok;
 }
 
 

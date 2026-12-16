@@ -302,8 +302,6 @@ typedef struct {
 
         PixmapPtr (*create_pixmap) (ScreenPtr,int,int, int, unsigned int);
 
-        Bool (*back_pixmap_from_fd)(PixmapPtr, int, CARD16, CARD16, CARD16,
-                                    CARD8, CARD8);
         void (*block_handler)(ScreenPtr);
         /* void (*clear_pixmap)(PixmapPtr); */
         Bool (*egl_create_textured_pixmap)(PixmapPtr, int, int);
@@ -329,9 +327,6 @@ typedef struct {
         void (*validate_gc)  (GCPtr, unsigned long, DrawablePtr);
 
         /* PixmapPtr (*pixmap_from_fds)(ScreenPtr, CARD8,const int *,CARD16,CARD16,const CARD32 *,const CARD32 *,CARD8,CARD8,uint64_t); */
-        PixmapPtr (*pixmap_from_fd)(ScreenPtr,int,CARD16,CARD16,CARD16,CARD8,CARD8);
-
-
     } glamor_abi;
 
     /* shadow API */

@@ -2167,13 +2167,12 @@ Bool AMDGPUScreenInit_KMS(ScreenPtr pScreen, int argc, char **argv)
 	}
 
 	if (info->shadow_fb == TRUE) {
-        if (!load_shadowfb(pScrn)){
-            xf86DrvMsg(pScrn->scrnIndex, X_ERROR,
-                       "Shadowfb submodule initialization failed\n");
-            return FALSE;
-
-        }
-        if (!info->shadow_abi.Setup(pScreen)) {
+		if (!load_shadowfb(pScrn)) {
+			xf86DrvMsg(pScrn->scrnIndex, X_ERROR,
+				   "Shadowfb submodule initialization failed\n");
+			goto fail;
+		}
+		if (!info->shadow_abi.Setup(pScreen)) {
 			xf86DrvMsg(pScrn->scrnIndex, X_ERROR,
 				   "Shadowfb initialization failed\n");
 			goto fail;

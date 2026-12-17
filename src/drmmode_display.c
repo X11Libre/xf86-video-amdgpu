@@ -1327,6 +1327,13 @@ drmmode_set_mode_major(xf86CrtcPtr crtc, DisplayModePtr mode,
 						    &fb, &x, &y);
 		}
 
+		/* GPU screens have no root window to fall back to */
+		if (!fb && pScreen->isGPU) {
+			xf86DrvMsg(pScrn->scrnIndex, X_ERROR,
+				   "no shared pixmap to scan out, not setting mode\n");
+			goto done;
+		}
+
 		if (!fb)
 			fb = amdgpu_pixmap_get_fb(pScreen->GetWindowPixmap(pScreen->root));
 		if (!fb) {
